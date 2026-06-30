@@ -93,12 +93,30 @@
     btnAction.textContent = '🎣 LANÇAR';
   });
 
-  Fishing.on('catchSuccess', (fish) => {
-    Inventory.addFish(fish);
-    Progression.addXp(fish.xp);
+  // catchSuccess agora entrega { fish, weight, exceptional }
+  Fishing.on('catchSuccess', ({ fish, weight, exceptional }) => {
+    const { isNewTrophy, isNewRecord } = Inventory.addCatch(fish, weight, exceptional);
+
+    // XP extra por raridade já embutido em fish.xp; bônus por bater recorde.
+    let xpGain = fish.xp;
+    if (isNewRecord) xpGain += 10;
+    Progression.addXp(xpGain);
+
     totalCaught++;
     updateHud();
-    showMessage(`${fish.name} capturado! +${fish.sellPrice} moedas`, 2200);
+
+    const weightLabel = `${weight.toFixed(2)}kg`;
+    let msg;
+    if (isNewTrophy) {
+      msg = `🏆 Novo troféu: ${fish.name} (${weightLabel})!`;
+    } else if (isNewRecord) {
+      msg = `📈 Novo recorde de ${fish.name}: ${weightLabel}!`;
+    } else {
+      msg = `${fish.name} capturado (${weightLabel})`;
+    }
+    if (exceptional) msg = `✨ EXEMPLAR RARO! ${msg}`;
+
+    showMessage(msg, 2600);
     btnAction.textContent = '🎣 LANÇAR';
     saveGame();
     setTimeout(() => Fishing.finishCatchDisplay(), 1200);
@@ -117,6 +135,34 @@
 
   btnMinimize.addEventListener('click', () => window.gameAPI?.minimizeWindow());
   btnClose.addEventListener('click', () => window.gameAPI?.closeWindow());
+
+  // --- Shop helpers (chamados pela futura UI de loja/inventário) ---
+  function buyBait(baitId) {
+    const bait = window.BAIT_BY_ID[baitId];
+    if (!bait) return { ok: false, reason: 'isca-invalida' };
+    const success = Inventory.buyBait(baitId, bait.price);
+    if (success) { updateHud(); saveGame(); }
+    return { ok: success };
+  }
+
+  function equipBait(baitId) {
+    const success = Inventory.equipBait(baitId);
+    if (success) saveGame();
+    return { ok: success };
+  }
+
+  function sellFishStock(fishId, sellAll) {
+    const fish = window.getFishById(CURRENT_THEME, fishId);
+    if (!fish) return { ok: false };
+    const sold = sellAll
+      ? Inventory.sellAll(fishId, fish.sellPrice)
+      : (Inventory.sellOne(fishId, fish.sellPrice) ? 1 : 0);
+    if (sold > 0) { updateHud(); saveGame(); }
+    return { ok: sold > 0, sold };
+  }
+
+  // Expostos globalmente para a UI de loja/inventário (Parte 4) chamar.
+  window.AnglerShop = { buyBait, equipBait, sellFishStock };
 
   // --- Save / load ---
   async function saveGame() {

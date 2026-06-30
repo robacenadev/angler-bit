@@ -1,6 +1,7 @@
 // fishing.js
 // Máquina de estados do "lançar -> esperar -> mordida -> recolher".
 // Não sabe nada de inventário, loja ou XP — só emite eventos (onCatch, onMiss).
+// A vara não afeta nada aqui (é puramente cosmética, tratada na UI/render).
 
 const Fishing = (() => {
   let state = 'idle'; // idle | casting | waiting | catch
@@ -11,8 +12,9 @@ const Fishing = (() => {
   let currentFish = null;
   let callbacks = {};
 
-  // Equipamento afeta estes valores (Fase 2 vai ligar isso na loja real)
-  let gear = {
+  // Tempos fixos por fase — não mais afetados por equipamento (vara é cosmética).
+  // Iscas afetam apenas QUAL peixe aparece, não o tempo de espera/janela de reação.
+  const TIMING = {
     waitTimeMin: 80,
     waitTimeMax: 200,
     biteWindowMin: 50,
@@ -20,7 +22,6 @@ const Fishing = (() => {
   };
 
   function setTheme(t) { theme = t; }
-  function setGear(newGear) { gear = { ...gear, ...newGear }; }
 
   function on(eventName, fn) { callbacks[eventName] = fn; }
   function emit(eventName, payload) { if (callbacks[eventName]) callbacks[eventName](payload); }
@@ -34,7 +35,7 @@ const Fishing = (() => {
   function onCastAnimationDone() {
     state = 'waiting';
     fishBite = false;
-    waitTimer = gear.waitTimeMin + Math.random() * (gear.waitTimeMax - gear.waitTimeMin);
+    waitTimer = TIMING.waitTimeMin + Math.random() * (TIMING.waitTimeMax - TIMING.waitTimeMin);
     emit('waitingStart');
   }
 
@@ -42,7 +43,8 @@ const Fishing = (() => {
     if (state !== 'waiting') return;
     if (fishBite) {
       state = 'catch';
-      emit('catchSuccess', currentFish);
+      const { weight, exceptional } = window.rollCatchWeight(currentFish);
+      emit('catchSuccess', { fish: currentFish, weight, exceptional });
     } else {
       state = 'idle';
       emit('catchMiss');
@@ -60,8 +62,9 @@ const Fishing = (() => {
         waitTimer--;
         if (waitTimer <= 0) {
           fishBite = true;
-          biteTimer = gear.biteWindowMin + Math.random() * (gear.biteWindowMax - gear.biteWindowMin);
-          currentFish = window.pickFishForTheme(theme);
+          biteTimer = TIMING.biteWindowMin + Math.random() * (TIMING.biteWindowMax - TIMING.biteWindowMin);
+          const equippedBaitId = window.Inventory ? window.Inventory.getEquippedBaitId() : null;
+          currentFish = window.pickFishForTheme(theme, equippedBaitId);
           emit('biteStart');
         }
       } else {
@@ -79,7 +82,7 @@ const Fishing = (() => {
   function isBiting() { return fishBite; }
 
   return {
-    setTheme, setGear, on,
+    setTheme, on,
     cast, onCastAnimationDone, reel, finishCatchDisplay, tick,
     getState, isBiting,
   };
