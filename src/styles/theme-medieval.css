@@ -1,0 +1,18 @@
+:root {
+  --border-color: #4a3a22;
+  --bg-panel: #1c1712;
+  --bg-titlebar: #14100c;
+  --bg-game: #0d0d0d;
+  --text-color: #e8dcc0;
+  --accent-color: #5c4a2a;
+  --accent-border: #c08a3e;
+  --accent-text: #ffd97a;
+
+  /* Game-specific palette, read by render.js */
+  --sky-top: #2e3a2a;
+  --sky-bottom: #44523c;
+  --water-top: #1f3a4a;
+  --water-bottom: #0d1f2a;
+  --ground-color: #2d4a22;
+  --tree-color: #234d2a;
+}

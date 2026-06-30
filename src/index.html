@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Angler Bit</title>
+<link rel="stylesheet" href="styles/base.css" />
+<link rel="stylesheet" href="styles/theme-medieval.css" id="theme-stylesheet" />
+</head>
+<body>
+  <div id="app-frame">
+    <div id="titlebar">
+      <span id="titlebar-label">🎣 Angler Bit</span>
+      <div id="titlebar-controls">
+        <button id="btn-minimize" title="Minimizar">—</button>
+        <button id="btn-close" title="Fechar">×</button>
+      </div>
+    </div>
+    <div id="game-root">
+      <canvas id="game-canvas" width="360" height="200"></canvas>
+      <div id="hud">
+        <span id="hud-score">🐟 Pescados: 0</span>
+        <span id="hud-coins">💰 0</span>
+      </div>
+      <div id="hud-message"></div>
+      <button id="btn-action">🎣 LANÇAR</button>
+    </div>
+  </div>
+
+  <script src="game/fish-data.js"></script>
+  <script src="game/render.js"></script>
+  <script src="game/fishing.js"></script>
+  <script src="game/inventory.js"></script>
+  <script src="game/progression.js"></script>
+  <script src="game/core.js"></script>
+</body>
+</html>
